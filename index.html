@@ -166,7 +166,7 @@ const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DOW=['일','월','화','수','목','금','토'];
-const GRADES=['예비 중1','중1','중2','중3','예비 고1','고1','예비 고2','고2','예비 고3','고3','기타'];
+const GRADES=['중1','중2','중3','고1','고2','고3','기타'];/* 1월 1일에 올라간 학년 기준 */
 const schCount=rows=>{const m={};rows.forEach(r=>{const k=r.school||'학교 미입력';m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
 const chipRow=(list,cur,attr)=>`<div class="seg" style="flex-wrap:wrap">${[['','전체'],...list].map(([k,n])=>`<button type="button" ${attr}="${esc(k)}" aria-pressed="${cur===k}" style="flex:0 0 auto;min-height:36px;padding:4px 12px;font-size:14px">${esc(k||n)}${k?` ${n}`:''}</button>`).join('')}</div>`;
 const pad=n=>String(n).padStart(2,'0');
@@ -205,7 +205,7 @@ const signupView=async()=>{
   <div class="seg" style="margin-top:12px"><button type="button" data-r="student" aria-pressed="${role==='student'}">학생</button><button type="button" data-r="parent" aria-pressed="${role==='parent'}">학부모</button></div>
   <form id="sf"><label for="sn">이름</label><input id="sn" required maxlength="20" autocomplete="name">
   <label for="sp">휴대폰 번호 (로그인 아이디)</label><input id="sp" required inputmode="tel" placeholder="01012345678" autocomplete="tel">
-  ${role==='student'?`<div class="row"><div><label for="ssel">학교</label><select id="ssel" required><option value="">골라 주세요</option>${SCHOOLS.map(x=>`<option>${esc(x)}</option>`).join('')}<option value="__" ${SCHOOLS.length?'':'selected'}>목록에 없어요</option></select></div><div><label for="sg">학년</label><select id="sg" required><option value="">골라 주세요</option>${GRADES.map(g=>`<option>${g}</option>`).join('')}</select></div></div><div id="sscw" ${SCHOOLS.length?'hidden':''}><label for="ssc">학교 이름</label><input id="ssc" maxlength="30" ${SCHOOLS.length?'':'required'} placeholder="예: 한국고"></div><label for="spp">학부모 휴대폰 번호 (선택 · 모의고사 리포트를 받을 번호)</label><input id="spp" type="tel" inputmode="tel" maxlength="20" placeholder="01012345678" autocomplete="off">`
+  ${role==='student'?`<div class="row"><div><label for="ssel">학교</label><select id="ssel" required><option value="">골라 주세요</option>${SCHOOLS.map(x=>`<option>${esc(x)}</option>`).join('')}<option value="__" ${SCHOOLS.length?'':'selected'}>목록에 없어요</option></select></div><div><label for="sg">학년</label><select id="sg" required><option value="">골라 주세요</option>${GRADES.map(g=>`<option>${g}</option>`).join('')}</select></div></div><p class="mut" style="margin:4px 0 0;font-size:13.5px">학년은 1월 1일에 올라간 새 학년으로 골라 주세요. 예: 12월까지 중1이었다면 중2</p><div id="sscw" ${SCHOOLS.length?'hidden':''}><label for="ssc">학교 이름</label><input id="ssc" maxlength="30" ${SCHOOLS.length?'':'required'} placeholder="예: 한국고"></div><label for="spp">학부모 휴대폰 번호 (선택 · 모의고사 리포트를 받을 번호)</label><input id="spp" type="tel" inputmode="tel" maxlength="20" placeholder="01012345678" autocomplete="off">`
   :`<label for="sc">자녀 휴대폰 번호</label><input id="sc" required inputmode="tel" placeholder="자녀가 가입한 번호">`}
   <label for="se">이메일 (선택 · 적으면 이메일로 로그인)</label><input id="se" type="email" autocomplete="email">
   <label for="spw">비밀번호 (6자 이상)</label><input id="spw" type="password" minlength="6" required autocomplete="new-password">
