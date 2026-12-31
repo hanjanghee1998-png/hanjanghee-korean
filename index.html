@@ -380,9 +380,11 @@ const dur=s=>{s=Math.round(s||0);const m=Math.floor(s/60);return m?`${m}분${s%6
 const mSets=m=>m.sets&&m.sets.length?m.sets:[{f:1,t:m.total,a:'기타',s:''}];
 const mFull=m=>m.points.reduce((a,b)=>a+b,0);
 const mGrade=(m,v)=>{const i=(m.cuts||[]).findIndex(c=>v>=c);return m.cuts&&m.cuts.length?(i<0?9:i+1):null};
+/* EBSi 역대 등급컷(고1 국어)과 값이 똑같을 때만 어느 시험 기준인지 적는다. 선생님이 값을 바꾸면 문구도 사라진다 */
+const CUTSRC={'89,83,74,63,52,41,31,24':'2020년 3월','92,86,79,70,59,47,35,23':'2020년 6월','93,86,75,64,50,37,26,20':'2020년 9월','91,83,73,61,47,33,23,18':'2020년 11월','80,72,63,55,46,38,30,22':'2021년 3월','92,85,75,64,52,39,28,20':'2021년 6월','90,82,73,62,49,35,26,19':'2021년 9월','88,79,70,59,46,35,26,20':'2021년 11월'};
 /* 채점이 끝난 결과에만 붙는 등급컷 표. 등급은 다른 점수와 같이 제한 시간 안 점수로 정한다 */
 const mCuts=(m,s)=>{const C=m.cuts||[],g=mGrade(m,s.score_in);if(!g)return '';const F=mFull(m),g2=mGrade(m,s.score),up=g>1?C[g-2]-s.score_in:0;
-  return `<h3>등급컷 <span class="mut" style="font-weight:400">원점수</span></h3><p style="margin:0 0 6px">${s.score_in}점은 <b>${g}등급</b>입니다.${up>0?` ${g-1}등급까지 ${up}점 남았습니다.`:''}${g2!==g?` 시간을 넘겨 맞힌 문항까지 더하면 ${g2}등급입니다.`:''}</p><div class="cut">${[...C,0].map((c,i)=>`<div${i+1===g?' class="me" aria-current="true"':''}><b>${i+1}등급</b><span>${i<8?c+'점 이상':C[7]+'점 미만'}</span></div>`).join('')}</div>${m.cut_note?`<p class="mut" style="margin:6px 0 0;font-size:13px">${esc(m.cut_note)}</p>`:''}`};
+  return `<h3>등급컷 <span class="mut" style="font-weight:400">원점수</span></h3><p style="margin:0 0 6px">${s.score_in}점은 <b>${g}등급</b>입니다.${up>0?` ${g-1}등급까지 ${up}점 남았습니다.`:''}${g2!==g?` 시간을 넘겨 맞힌 문항까지 더하면 ${g2}등급입니다.`:''}</p><div class="cut">${[...C,0].map((c,i)=>`<div${i+1===g?' class="me" aria-current="true"':''}><b>${i+1}등급</b><span>${i<8?c+'점 이상':C[7]+'점 미만'}</span></div>`).join('')}</div>${CUTSRC[C.join()]?`<p class="mut" style="margin:6px 0 0;font-size:13px">${CUTSRC[C.join()]} 고1 전국연합학력평가 국어 기준이에요. 출처: EBSi</p>`:''}`};
 /* 지문을 끝낼 때마다 누른 기록이 (하나 빼고) 모두 있어야 지문별 시간을 계산한다 */
 const mTimed=(m,s)=>s.bursts>=Math.max(2,(m.sets||[]).length-1);
 const mSetRows=(m,s,st)=>mSets(m).map(g=>{const q=Array.from({length:g.t-g.f+1},(_,i)=>g.f-1+i),n=q.length,ok=q.filter(i=>s.res[i]===1).length,late=q.filter(i=>s.res[i]===2).length,sec=q.reduce((a,i)=>a+s.secs[i],0);
