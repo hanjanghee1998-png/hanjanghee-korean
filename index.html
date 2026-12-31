@@ -145,6 +145,7 @@ body.exam header{display:none}
 body.dark{background:#0e1118}body.dark main{color:#fff}.fx{text-align:center;padding:calc(24px + env(safe-area-inset-top)) 0 0}.fx p{margin:0;color:#aeb6c4;font-size:15px}.fx>b{display:block;font-size:min(23vw,120px);line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.fx .bar{background:#262c3a;margin:10px 0 8px}.fx .bar i{background:#7ea2ea}.fx.warn>b{color:#ffb84d}.fx.warn .bar i{background:#ffb84d}
 .fg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 18px}.fg button{background:#181d28;border-color:#2c3344;color:#fff;min-height:64px;padding:6px 4px;line-height:1.3}.fg b{display:block;font-size:17px}.fg span{font-size:13px;color:#aeb6c4}.fg .ok{background:#1F3A6E;border-color:#4a6db5}.fg .ok span{color:#d5e1fa}
 .fx .fin{width:100%;min-height:54px;background:#fff;color:#0e1118;border:0;font-weight:700}.fx #xf{background:none;color:#aeb6c4;border-color:#2c3344}body.dark .sheet{color:var(--ink)}
+.cut{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.cut div{border:1px solid var(--line,#e2e5ea);border-radius:10px;padding:7px 4px;text-align:center;line-height:1.35}.cut b{display:block;font-size:15px}.cut span{font-size:13px;color:var(--mut)}.cut .me{background:var(--or);border-color:var(--or);color:#fff}.cut .me span{color:#fff}
 .mark{font-size:22px}.logo .mark{font-size:34px}
 .atabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}.atabs button{flex:1 0 auto;padding:8px 12px}.atabs button[aria-selected=true]{background:var(--or);color:#fff;border-color:var(--or);font-weight:700}
 @media(min-width:900px){body.adm main{max-width:920px}body.adm header .in{max-width:920px}}
@@ -379,6 +380,9 @@ const dur=s=>{s=Math.round(s||0);const m=Math.floor(s/60);return m?`${m}분${s%6
 const mSets=m=>m.sets&&m.sets.length?m.sets:[{f:1,t:m.total,a:'기타',s:''}];
 const mFull=m=>m.points.reduce((a,b)=>a+b,0);
 const mGrade=(m,v)=>{const i=(m.cuts||[]).findIndex(c=>v>=c);return m.cuts&&m.cuts.length?(i<0?9:i+1):null};
+/* 채점이 끝난 결과에만 붙는 등급컷 표. 등급은 다른 점수와 같이 제한 시간 안 점수로 정한다 */
+const mCuts=(m,s)=>{const C=m.cuts||[],g=mGrade(m,s.score_in);if(!g)return '';const F=mFull(m),g2=mGrade(m,s.score),up=g>1?C[g-2]-s.score_in:0;
+  return `<h3>등급컷 <span class="mut" style="font-weight:400">원점수</span></h3><p style="margin:0 0 6px">${s.score_in}점은 <b>${g}등급</b>입니다.${up>0?` ${g-1}등급까지 ${up}점 남았습니다.`:''}${g2!==g?` 시간을 넘겨 맞힌 문항까지 더하면 ${g2}등급입니다.`:''}</p><div class="cut">${[...C,0].map((c,i)=>`<div${i+1===g?' class="me" aria-current="true"':''}><b>${i+1}등급</b><span>${i<8?c+'점 이상':C[7]+'점 미만'}</span></div>`).join('')}</div>${m.cut_note?`<p class="mut" style="margin:6px 0 0;font-size:13px">${esc(m.cut_note)}</p>`:''}`};
 /* 지문을 끝낼 때마다 누른 기록이 (하나 빼고) 모두 있어야 지문별 시간을 계산한다 */
 const mTimed=(m,s)=>s.bursts>=Math.max(2,(m.sets||[]).length-1);
 const mSetRows=(m,s,st)=>mSets(m).map(g=>{const q=Array.from({length:g.t-g.f+1},(_,i)=>g.f-1+i),n=q.length,ok=q.filter(i=>s.res[i]===1).length,late=q.filter(i=>s.res[i]===2).length,sec=q.reduce((a,i)=>a+s.secs[i],0);
@@ -404,9 +408,10 @@ const mReport=(m,s,p,st)=>{const L=m.minutes*60,F=mFull(m),T=mTimed(m,s),rows=mS
   const names=a=>a.slice(0,3).map(r=>`${r.a}${r.s?` '${r.s}'`:''}`).join(', ');
   const sum=[`${m.total}문항 가운데 ${ok}문항을 제한 시간 안에 맞혔습니다.`,over?`제한 시간을 ${dur(s.used_sec-L)} 넘겨 풀었고, 넘긴 시간까지 더하면 ${s.score}점입니다.`:`제한 시간 ${m.minutes}분 중 ${dur(s.used_sec)}을 썼습니다.`,bl?`시간 안에 답하지 못한 문항은 ${bl}개입니다.`:'',bad.length?`먼저 보완할 지문은 ${names(bad)}입니다.`:'',slow.length?`맞혔지만 시간이 오래 걸린 지문은 ${names(slow)}입니다.`:''].filter(Boolean).join(' ');
   const wk=mWeak([{m,s}],1),ty=mTypes([{m,s}]),html=`<div class="rep">${mHead(m.title+' 리포트',p,mDay(s.submitted_at)+' 제출')}
-  <div class="big" style="margin:10px 0 0">${s.score_in}점 <span style="font-size:17px;color:var(--mut);font-weight:400">/ ${F}점${g?` · 입력한 기준 ${g}등급`:''}</span></div><div class="bar"><i style="width:${s.score_in/F*100}%"></i></div>
+  <div class="big" style="margin:10px 0 0">${s.score_in}점 <span style="font-size:17px;color:var(--mut);font-weight:400">/ ${F}점${g?` · ${g}등급`:''}</span></div><div class="bar"><i style="width:${s.score_in/F*100}%"></i></div>
   <div class="kp"><div><b>${dur(s.used_sec)}</b><span>제한 ${m.minutes}분</span></div><div><b>${ok}/${m.total}</b><span>맞힌 문항</span></div><div><b>${avg!=null?avg+'점':over?s.score+'점':ok?dur(s.used_sec/m.total):'-'}</b><span>${avg!=null?`응시 ${st.n}명 평균`:over?'시간 넘긴 답 포함':'문항당 평균 시간'}</span></div></div>
   <p style="margin:10px 0 0">${esc(sum)}</p>
+  ${mCuts(m,s)}
   <h3>영역별 성취도</h3>${mAreaBars([{m,s}])}<p class="mut" style="margin:4px 0 0;font-size:13px">정답률 80% 이상 우수, 60% 이상 보통, 그 아래는 보완 필요입니다.</p>
   <h3>지문별 시간과 정답률</h3>${T?'':'<p class="mut" style="margin:0 0 6px;font-size:13.5px">지문을 끝낼 때마다 누른 기록이 없어 지문별 시간은 계산하지 않았습니다.</p>'}<table class="mk"><tr><th>지문</th><th>정답</th>${T?`<th>걸린 시간</th><th>${rows[0].av?'평균':'기준'}</th>`:''}<th>진단</th></tr>${rows.map(r=>`<tr><td><b>${r.f===r.t?r.f:r.f+'~'+r.t}번</b> ${esc(r.a)}${r.s?`<br><span class="mut" style="font-size:13px">${esc(r.s)}</span>`:''}</td><td>${r.ok}/${r.n}</td>${T?`<td>${dur(r.sec)}</td><td class="mut">${dur(r.base)}</td>`:''}<td><span class="tag ${r.k[1]}" style="white-space:normal;display:inline-block">${r.k[0]}</span></td></tr>`).join('')}</table>${T?`<p class="mut" style="margin:4px 0 0;font-size:13px">${rows[0].av?'평균은 같은 시험을 본 학생들의 시간입니다.':'기준은 제한 시간을 배점에 따라 나눈 시간입니다.'}</p>`:''}
   ${ty?`<h3>문제 유형별 성취도</h3>${ty}`:''}
@@ -419,7 +424,7 @@ const mCum=(R,p)=>{const n=R.length,t=R.filter(r=>r.s.used_sec<=r.m.minutes*60).
   <h3>영역별 누적 성취도</h3>${mAreaBars(R)}
   <h3>영역별 시간 대비 정답률</h3><table class="mk"><tr><th>영역</th><th>정답률</th><th>문항당 시간</th></tr>${A.map(x=>`<tr><td>${esc(x.k)}</td><td>${Math.round(x.ok/x.n*100)}%</td><td>${x.tn?dur(x.sec/x.tn):'-'}</td></tr>`).join('')}</table>
   ${ty?`<h3>문제 유형별 누적 성취도</h3>${ty}`:''}
-  <h3>회차별 기록</h3><table class="mk"><tr><th>시험</th><th>점수</th><th>걸린 시간</th></tr>${R.map((r,i)=>`<tr><td>${i+1}회 ${esc(r.m.title)}<br><span class="mut" style="font-size:13px">${mDay(r.s.submitted_at)}</span></td><td>${r.s.score_in}/${mFull(r.m)}</td><td>${dur(r.s.used_sec)}<br><span class="mut" style="font-size:13px">제한 ${r.m.minutes}분</span></td></tr>`).join('')}</table></div>`;
+  <h3>회차별 기록</h3><table class="mk"><tr><th>시험</th><th>점수</th><th>걸린 시간</th></tr>${R.map((r,i)=>`<tr><td>${i+1}회 ${esc(r.m.title)}<br><span class="mut" style="font-size:13px">${mDay(r.s.submitted_at)}</span></td><td>${r.s.score_in}/${mFull(r.m)}${mGrade(r.m,r.s.score_in)?`<br><span class="mut" style="font-size:13px">${mGrade(r.m,r.s.score_in)}등급</span>`:''}</td><td>${dur(r.s.used_sec)}<br><span class="mut" style="font-size:13px">제한 ${r.m.minutes}분</span></td></tr>`).join('')}</table></div>`;
   return {html,text:[mHi(p,'모의고사 누적 결과'),'',sum,'',...A.map(x=>`${x.k} 정답률 ${Math.round(x.ok/x.n*100)}%`),...(W.length?['',`보완할 유형: ${W.slice(0,4).map(x=>x.k).join(', ')}`]:[])].join('\n')}};
 
 /* --- 학생 --- */
@@ -547,7 +552,7 @@ const mEdit=async m=>{const T=await getTargets();let key='';if(m){const {data}=a
   <div class="row" style="flex-wrap:nowrap"><span style="flex:0 0 100px"><label for="mb">기본 배점</label><input id="mb" type="number" min="1" max="100" value="${base}"></span><span><label for="m3">3점 문항</label><input id="m3" value="${px}" placeholder="예: 6, 13, 17"></span></div><p class="mut" id="mn" style="margin:4px 0 0;font-size:13px"></p>
   <label style="color:var(--ink);font-weight:700">지문 묶음</label><p class="mut" style="margin:0 0 6px;font-size:13px">시작 번호, 끝 번호, 영역, 지문 이름 순서예요. 지문별 시간을 여기에 맞춰 계산해요.</p><div id="ml"></div><button type="button" id="md" style="width:100%">묶음 추가</button>
   <label for="my">문항별 영역과 유형 <span class="mut">· 한 줄에 한 문항, '영역 / 유형'</span></label><textarea id="my" class="ta" placeholder="화법 / 말하기 방식&#10;비문학 / 세부 내용 일치&#10;어휘 / 문맥적 의미">${esc((m?.types||[]).map((t,i)=>`${(m.areas||[])[i]||'기타'} / ${t}`).join('\n'))}</textarea><p class="mut" style="margin:4px 0 0;font-size:13px">영역: ${MA.join(', ')}</p>
-  <label for="mc">등급 기준 점수 <span class="mut">· 선택, 1~8등급</span></label><input id="mc" value="${(m?.cuts||[]).join(', ')}" placeholder="예: 88, 80, 70, 59, 46, 34, 24, 17">
+  <label for="mc">등급컷 원점수 <span class="mut">· 선택, 1~8등급</span></label><input id="mc" value="${(m?.cuts||[]).join(', ')}" placeholder="예: 88, 80, 70, 59, 46, 34, 24, 17">
   ${tgtUI(T.sch,m?.schools||[],m?.grades||[],'k',!!m&&!m.schools.length&&!m.grades.length)}
   <label class="row" style="color:var(--ink);font-size:15px;flex-wrap:nowrap"><input id="mv" type="checkbox" ${!m||m.visible?'checked':''} style="width:22px;min-height:22px;flex:none"> 학생에게 보이기</label>
   <div class="err" id="merr"></div><div class="row"><button type="button" id="cl">닫기</button><button class="pri">저장</button></div></form>${m?'<button id="mx" class="dan" style="width:100%;margin-top:8px">모의고사 삭제</button>':''}`);
